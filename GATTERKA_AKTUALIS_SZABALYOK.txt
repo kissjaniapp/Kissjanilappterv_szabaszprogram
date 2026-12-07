@@ -1030,3 +1030,54 @@ csak a valóban elvégzett ellenőrzés tekinthető igazoltnak.
 - Egy megkezdett tábla szabad csíkjában a kisebb darabok megelőzhetik az új tábla megnyitását. A sor kezdődarabja továbbra is a legnagyobb beférő területű darab.
 - A sorvégen a keresési változatok az azonos szélességű két darab kombinációját is vizsgálják; nagyobb összterület esetén együtt helyezik el őket. A korábbi egyenkénti keresés alternatívaként megmarad. A keresés heurisztikus, nem teljes kombinatorikus optimum.
 - A meglévő U/V alábontás, kerf, anyagazonosság, szálirány, parancskorlát, gépi geometria és a többi szabász mód változatlan.
+
+2026-12-04 – 3MF SZÉLESSÉG ÉLŐ LÁTVÁNYA
+- A bútor Szélesség mezője az importált 3MF elő-, oldal- és 3D nézetét
+  élőben frissíti. A szélességi tengely (X) irányában a nyílások
+  arányosan változnak; az álló lapok vastagsága, a mélység és a magasság
+  változatlan. Az eredeti import, az alkatrészméret-képletek és a gyártási
+  geometria nem módosulnak. SKP és SCN nézetek változatlanok.
+
+2026-12-04 – FIX V-OSZTÓ ÉS POLCTARTÓS POLC EGYÉRTELMŰEN KÜLÖN
+- A Bútortervezőben a V-osztó a fix vízszintes polc: az élében
+  és a hozzá csatlakozó tartó lapon kötésfuratok készülnek.
+  A polctartós polclap saját kötésfuratot nem kap; az XBO
+  polctartó furatok a ténylegesen megtámasztó oldallapon és
+  az érintett F-osztó megfelelő lapoldalán készülnek.
+- A típus az alkatrészjegyzékben és a szerkezeti rajz kijelölésénél is
+  látható. A kiválasztott teljes rasztersor szabálya változatlan:
+  a V-osztó rekeszeket határol, nem polctartó furatcsoportot kér.
+  A régi mentések fix módja és a döntött polc kezelése megmarad.
+- A meglévő 3MF/SKP/SCN-import CNC-felismerésére ez a módosítás
+  nem terjed ki. A gépi szabás, az xMix/xPrg és a Windows mentés változatlan.
+
+2026-12-04 – 3MF: MINDHÁROM KÜLMÉRET ÉLŐ LÁTVÁNYA
+- A fenti szabály a Szélesség (X) mellett a Mélység (Y) és a Magasság (Z)
+  mezőre is érvényes. Minden tengelyen a lapvastagságok közötti távolságok
+  igazodnak, a lapvastagság nem változik. Érvényes geometria nem torzítható
+  lehetetlenül kis méretre: azon a tengelyen az eredeti méret és magyarázat
+  marad, a másik két tengely ettől még módosítható. Csak az előnézet változik.
+
+2026-12-04 – 3MF KÜLMÉRETEK ÉS ALKATRÉSZ-KÉSZMÉRET
+- A Szélesség/Magasság/Mélység átírásakor a módosított 3MF látvánnyal
+  együtt az importált alkatrészsorok első/második készmérete is frissül.
+  Megmarad az import fizikai X/Y méretsorrendje és az esetleges száliránycsere,
+  a vastagság, élzárás, darabszám és az anyagbeállítás változatlan.
+- A kézi méret vagy képlet első felülírás előtti értéke megmarad a sor
+  előzményeként; az összesítő és a szabás az új készméretekből számol.
+  Ha egy összevont csoport darabjai eltérő méretűvé válnak vagy nem
+  igazolhatók, nem adunk közös téves szabászméretet; a sor hibát jelez.
+- Az eredeti 3MF, a gépi sorrend és a 3MF-ből újraszámolás nélkül készült
+  CNC-tesztterv szabályai változatlanok. A módosított készméret és az eredeti
+  3MF CNC-tesztterv eltérését ellenőrizni kell a gépi futtatás előtt.
+
+2026-12-04 – REKESZ BELMÉRET ÉS REKESZENKÉNTI AJTÓ
+- A Bútortervező elölnézetében a tényleges lapélek közötti szabad szélesség,
+  magasság és mélység (szé × ma × mé, mm) az egyes rekeszekben jelenik meg.
+  A mélység az elülső síktól a hátfal belső síkjáig tart. A tagolt nyílás
+  adata befoglaló méret; a ferde polc mellett a biztos szabad köz szerepel.
+- Téglalap alakú rekeszhez egy ajtólap adható, külön körhézaggal és bal/jobb
+  pántoldallal. Azonos nyílás átméretezésekor az ajtó készmérete és szabászati
+  alkatrésze együtt változik; megszűnő nyíláshoz nem készül alkatrész.
+- Az ajtó nem generál pántfuratot és nem módosít szerkezeti CNC-makrót.
+  A megjelenítése kikapcsolható, ez a szabászati alkatrészt nem törli.

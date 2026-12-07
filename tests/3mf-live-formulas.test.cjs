@@ -38,8 +38,8 @@ test('3MF eredeti geometria képlet és bútorméret változásakor is érintetl
   assert.equal(f.threeMfImport.parts[0].previewTriangles[0][3],969);
   const renderer=html.slice(html.indexOf('function mountThreeMfViews(){'),
     html.indexOf('function threeMfCombinedCuttingGroups('));
-  assert.match(renderer,/const effectiveParts=model\.parts;/);
-  assert.doesNotMatch(renderer,/threeMfEffectiveGeometry/);
+  assert.match(renderer,/updatePreview\(furniture\)/);
+  assert.match(renderer,/const resized=threeMfPreviewGeometry\(current\)/);
 });
 test('hibás képletnél az eredeti 3MF geometria és méret megmarad',()=>{
   f.parts[0].a='ÉRVÉNYTELEN';

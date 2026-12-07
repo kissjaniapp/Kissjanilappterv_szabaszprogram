@@ -13,6 +13,7 @@ function between(text,a,b){
   assert.ok(start>=0&&end>start,'Nem található programrész: '+a);
   return text.slice(start,end);
 }
+const shelfRole=between(first,'function cncIsAdjustableShelf(p,board){','// Az egyedi polctartó-furatok');
 const getParts=between(first,'function getStructuredParts(p){','\nlet currentParts=[]');
 const bridge=first.match(/window\.GatterkaCabinetModel=\{snapshotParts:\(\)=>getStructuredParts\(read\(\)\)\};/)?.[0];
 assert.ok(bridge,'A geometriai számítás nincs elérhetővé téve a mentőprogram számára');
@@ -66,7 +67,7 @@ test('3 majd 4 polcos szekrény méretei és hátfalbeállítása megmarad az á
     '  const topDed=hasTop?(document.getElementById("topHdfCut").value==="falc"?5.5:2):0;',
     '  const bottomDed=hasBottom?(document.getElementById("bottomHdfCut").value==="falc"?5.5:2):0;',
     '  const sideH=h-(hasTop&&top==="full"?t:0)-(hasBottom&&bottom==="full"?t:0);',
-    '  return {w,h,d,t,n:num("count"),hasTop,hasBottom,top,bottom,',
+    '  return {w,h,d,t,n:num("count"),hasTop,hasBottom,top,bottom,drilling:pick("drilling"),',
     '    hdfW:w-11,hdfH:sideH-topDed-bottomDed,topHdfDeduction:topDed,bottomHdfDeduction:bottomDed,',
     '    innerW:w-2*t,innerH:h-(hasTop?t:0)-(hasBottom?t:0),',
     '    sideH:h-(hasTop&&top==="full"?t:0)-(hasBottom&&bottom==="full"?t:0),',
@@ -76,7 +77,7 @@ test('3 majd 4 polcos szekrény méretei és hátfalbeállítása megmarad az á
   ].join('\n');
   ctx.fixedDividerPieces=p=>Array.from({length:p.n||0},(_,i)=>({kind:'shelf',index:i,key:'shelf-'+(i+1),name:'Polc '+(i+1),a:p.innerW,b:p.d-4,angle:0}));
   ctx.shelfBackAt=()=>4;
-  vm.runInNewContext('(function(){'+getParts+readStub+bridge+'})();',ctx);
+  vm.runInNewContext('(function(){'+shelfRole+getParts+readStub+bridge+'})();',ctx);
   // A mentés külön IIFE-ben van. A read() és getStructuredParts() ott nem látható.
   vm.runInNewContext('(function(){'+ids+snapshot+methods+
     'window.GatterkaCabinetBridge={snapshot,restore:apply};})();',ctx);

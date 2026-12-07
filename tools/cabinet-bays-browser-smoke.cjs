@@ -1,0 +1,97 @@
+'use strict';
+// Tests the actual installed HTML and cabinet bridge, not the standalone designer mockup.
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const assert=require('node:assert/strict');const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+(async()=>{
+ const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,'app/index.htm')));});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;try{
+ const errors=[];
+ const launch={headless:true};
+ if(process.env.GATTERKA_BROWSER_PATH)launch.executablePath=process.env.GATTERKA_BROWSER_PATH;
+ else if(process.platform==='win32')launch.channel='msedge';
+ browser=await chromium.launch(launch);
+ const page=await browser.newPage({viewport:{width:1440,height:1100}});
+ page.on('pageerror',e=>errors.push(e.message));
+ page.setDefaultTimeout(15000);
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.locator('[data-action="create-project"]').click();
+ await page.locator('[data-action="choose-workflow-mode"][data-mode="design"]').click();
+ const iframe=()=>page.frameLocator('.gatterka-cabinet-inline-frame');
+ const child=iframe();
+ const get=()=>child.locator('body').evaluate(()=>window.GatterkaCabinetModel.snapshotBays());
+ const field=(root,key)=>root.locator('#'+key);
+ const set=async(el,str)=>{if(await el.evaluate(e=>e.tagName)==='SELECT')await el.selectOption(String(str));else{await el.fill(String(str));await el.dispatchEvent('change');}};
+ await field(child,'fCount').waitFor();
+ await set(field(child,'count'),0);
+ await set(field(child,'fCount'),1);
+ await set(field(child,'vCount'),1);
+ let bays=await get();
+ assert.equal(bays.length,4);
+ assert(bays.every(x=>x.usable));
+ const first=bays[0];
+ const canvas=child.locator('#isoDrawing');
+ const before=await canvas.evaluate(e=>e.toDataURL());
+ await field(child,'cabinetBaySelect').selectOption('0');
+ const firstTarget=child.locator('[data-vis-bay="0"]');
+ assert((await firstTarget.getAttribute('aria-label')).includes('×'));
+ await firstTarget.press('Enter');
+ await child.locator('[data-door-action="add"]').click();
+ await child.locator('[data-door-field="hinge"]').selectOption('right');
+ await set(child.locator('[data-door-field="gap"]'),3);
+ assert.notEqual(await canvas.evaluate(e=>e.toDataURL()),before);
+ const doors=()=>page.evaluate(()=>{
+   const f=JSON.parse(localStorage.getItem('lapterv-project-v2')).furnitures.find(f=>f.cabinetDesign);
+   return f?.parts.filter(p=>p.cabinetDesignKey?.startsWith('bay-door-'))||[];
+ });
+ let parts=await doors(); assert.equal(parts.length,1);
+ const firstId=parts[0].id;
+ const round=v=>Math.round(v*10)/10;
+ assert.equal(+parts[0].a,round(first.h-6)); assert.equal(+parts[0].b,round(first.w-6));
+ assert.deepEqual(parts[0].cncInstances,[]);
+ await field(child,'cabinetShowDoors').uncheck();
+ assert.equal(await canvas.evaluate(e=>e.toDataURL()),before);
+ assert.equal((await doors()).length,1);
+ await field(child,'cabinetShowDoors').check();
+ const fieldByDim=k=>page.locator('input[data-scope="furniture"][data-key="'+k+'"]');
+ await field(child,'cabinetBaySelect').selectOption('1');
+ await child.locator('[data-door-action="add"]').click();
+ const two=await doors(); assert.equal(two.length,2);
+ const second=two.find(p=>p.id!==firstId);
+ assert.ok(second);
+ assert.deepEqual(second.cncInstances,[]);
+ const originalSecond=bays[1];
+ for(const [key,increment] of [['w',120],['ht',100],['d',80]]){
+   const el=fieldByDim(key);
+   await set(el,Number(await el.inputValue())+increment);
+ }
+
+ bays=await get();
+ const grown=bays.find(b=>b.key===first.key);
+ assert(grown.h>first.h&&grown.w>first.w&&grown.d>first.d);
+ const resized=await doors();
+ const updatedFirst=resized.find(p=>p.id===firstId);
+ const updatedSecond=resized.find(p=>p.id===second.id);
+ assert.equal(+updatedFirst.a,round(grown.h-6));
+ assert.equal(+updatedFirst.b,round(grown.w-6));
+ const grownSecond=bays.find(b=>b.key===originalSecond.key);
+ assert.equal(+updatedSecond.a,round(grownSecond.h-4));
+ assert.equal(+updatedSecond.b,round(grownSecond.w-4));
+ await page.reload();
+ await page.locator('[data-action="open-saved-project"]').first().click();
+ await page.locator('.gatterka-cabinet-inline-frame').waitFor();
+ await field(iframe(),'cabinetBaySelect').selectOption('0');
+ assert.equal(await iframe().locator('[data-door-field="hinge"]').inputValue(),'right');
+ assert.equal(await iframe().locator('[data-door-field="gap"]').inputValue(),'3');
+ await iframe().locator('[data-door-action="remove"]').click();
+ assert.deepEqual((await doors()).map(p=>p.id),[second.id]);
+ await field(iframe(),'visualUndo').click();
+ assert.deepEqual(new Set((await doors()).map(p=>p.id)),new Set([firstId,second.id]));
+ await set(field(iframe(),'fCount'),0);
+ assert.equal((await doors()).length,0);
+ assert.match(await field(iframe(),'cabinetDoorWarnings').textContent(),/2 ajtó/);
+ assert.deepEqual(errors,[]);
+ console.log('Browser: four live bay labels, two distinct manufacturing parts & canvas, width/height/depth, persistence, undo, no door on removed bay');
+ }finally{if(browser)await browser.close();server.close();}
+})().catch(err=>{console.error(err);process.exit(1);});
