@@ -2,7 +2,9 @@ name: Gatterka - Windows telepito automatikus epites
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'feature/rekeszajtok-es-elo-meretek-20261207'
   workflow_dispatch:
 
 permissions:
@@ -36,6 +38,9 @@ jobs:
 
       - name: SKP megnyitás valódi böngészőben
         run: node tools/skp-browser-smoke.cjs
+
+      - name: Rekeszajtók és projektmentés valódi Windows Edge-ben
+        run: node tools/cabinet-bays-browser-smoke.cjs
 
       - name: Python ikon beagyazashoz
         uses: actions/setup-python@v5
